@@ -343,9 +343,18 @@
       const release = await res.json();
       const tag = release.tag_name || "v1.6.0";
       const assets = Array.isArray(release.assets) ? release.assets : [];
-      const winAsset = assets.find((a) => /win-x64\.zip$/i.test(a.name || "")) || assets[0];
-      const macAsset = assets.find((a) => /(osx|macos).*\.(dmg|zip|tar\.gz)$/i.test(a.name || ""));
-      const linuxAsset = assets.find((a) => /linux.*\.(AppImage|tar\.gz|zip)$/i.test(a.name || ""));
+      const winAsset =
+        assets.find((a) => /WTLauncher-win-x64\.exe$/i.test(a.name || "")) ||
+        assets.find((a) => /win-x64\.(exe|zip)$/i.test(a.name || "")) ||
+        assets[0];
+      const macAsset =
+        assets.find((a) => /WTLauncher-osx-arm64$/i.test(a.name || "")) ||
+        assets.find((a) => /WTLauncher-osx-x64$/i.test(a.name || "")) ||
+        assets.find((a) => /(osx|macos)/i.test(a.name || ""));
+      const linuxAsset =
+        assets.find((a) => /WTLauncher-linux-x64$/i.test(a.name || "")) ||
+        assets.find((a) => /linux-x64/i.test(a.name || "")) ||
+        assets.find((a) => /linux/i.test(a.name || ""));
 
       const heroVersion = document.getElementById("hero-version");
       const releaseTag = document.getElementById("release-tag");
@@ -369,11 +378,13 @@
         document.querySelectorAll("[data-download-win]").forEach((a) => {
           a.setAttribute("href", winAsset.browser_download_url);
         });
+        const isExe = /\.exe$/i.test(winAsset.name || "");
+        const formatLabel = isExe ? "Исполняемый файл EXE" : "Архив ZIP";
         const sizeLabel = formatBytesRu(winAsset.size);
         if (downloadMeta) {
           downloadMeta.textContent = sizeLabel
-            ? `Архив ZIP · ${tag} · ${sizeLabel} · Windows 10 и 11 (64-бит)`
-            : `Архив ZIP · ${tag} · Windows 10 и 11 (64-бит)`;
+            ? `${formatLabel} · ${tag} · ${sizeLabel} · Windows 10 и 11 (64-бит)`
+            : `${formatLabel} · ${tag} · Windows 10 и 11 (64-бит)`;
         }
       }
 
@@ -403,8 +414,22 @@
       }
 
       if (changelogAssets && assets.length > 0) {
+        const assetRank = (name) => {
+          if (/win-x64(\.|$)/i.test(name)) return 0;
+          if (/win-/i.test(name)) return 1;
+          if (/(osx|macos)-arm64(\.|$)/i.test(name)) return 2;
+          if (/(osx|macos)/i.test(name)) return 3;
+          if (/linux-x64(\.|$)/i.test(name)) return 4;
+          if (/linux/i.test(name)) return 5;
+          return 6;
+        };
+        const orderedAssets = [...assets].sort((a, b) => {
+          const na = a.name || "";
+          const nb = b.name || "";
+          return assetRank(na) - assetRank(nb) || na.localeCompare(nb);
+        });
         const frag = document.createDocumentFragment();
-        assets.forEach((asset) => {
+        orderedAssets.forEach((asset) => {
           if (!asset.browser_download_url || !asset.name) return;
           const row = document.createElement("a");
           row.className = "file-row";
