@@ -8,61 +8,57 @@
     {
       src: "assets/screens/hero.jpg",
       title: "Главный экран",
-      desc: "Живой магический шейдер, статус сервера в реальном времени и запуск в один клик."
+      desc: "Статус сервера, новости сезона и запуск клиента в один клик."
     },
     {
       src: "assets/screens/characters.jpg",
       title: "Персонажи 3D",
-      desc: "Интерактивный 3D-предпросмотр, слоты персонажей и двусторонняя синхронизация с сервером WTSkins."
+      desc: "Слоты персонажей, вращаемая 3D-модель и двусторонняя синхронизация с WTSkins."
     },
     {
       src: "assets/screens/skins.jpg",
       title: "Библиотека скинов",
-      desc: "Загрузка скинов из файла или по ссылке, вращение 3D-модели и установка напрямую на аккаунт Microsoft."
+      desc: "Загрузка PNG из файла или по ссылке, 3D-осмотр и установка на аккаунт Microsoft."
     },
     {
       src: "assets/screens/modrinth.jpg",
       title: "Моды и Modrinth",
-      desc: "Каталог клиентских модов с фильтрами, поиском и автоматической защитой от миникарт, координат и читов."
+      desc: "Каталог клиентских модов с фильтрами и проверкой от миникарт, координат и читов."
     },
     {
       src: "assets/screens/settings.jpg",
-      title: "Темы и настройки",
-      desc: "Быстрый выбор ОЗУ, 6 тем оформления, произвольные акценты, собственный фон и режим «не скрывать лаунчер»."
+      title: "Настройки и темы",
+      desc: "Выбор ОЗУ, шесть тем оформления, свой фон и режим «не скрывать лаунчер»."
     },
     {
       src: "assets/screens/light-theme.jpg",
-      title: "Светлая тема с автоконтрастом",
-      desc: "Движок WCAG автоматически подбирает читаемые акценты, текст и цвета логотипа под светлый фон."
+      title: "Светлая тема",
+      desc: "Автоматический расчёт контраста WCAG для текста, акцентов и логотипа."
     },
     {
       src: "assets/screens/logs.jpg",
-      title: "Журнал отладки Minecraft",
-      desc: "Живая консоль запуска игры с подсветкой WARN/ERROR, краш-репортами и копированием лога в 1 клик."
+      title: "Журнал отладки",
+      desc: "Живая консоль Minecraft с фильтрами WARN/ERROR, баннером краша и копированием лога."
     }
   ];
 
   // =========================================================================
-  // 1. Theme Switcher (Obsidian Gold / Light Parchment / Amethyst Night)
+  // 1. Theme switcher (Obsidian / Parchment / Amethyst)
   // =========================================================================
   const themeButtons = Array.from(document.querySelectorAll("[data-theme-choice]"));
-  let currentTheme = "obsidian";
 
   function applyTheme(themeName, persist) {
     const valid = themeName === "parchment" || themeName === "amethyst" ? themeName : "obsidian";
-    currentTheme = valid;
     document.documentElement.setAttribute("data-theme", valid);
 
     themeButtons.forEach((btn) => {
-      const isActive = btn.dataset.themeChoice === valid;
-      btn.classList.toggle("active", isActive);
-      btn.setAttribute("aria-pressed", String(isActive));
+      btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === valid));
     });
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
       themeColorMeta.content =
-        valid === "parchment" ? "#9A6E14" : valid === "amethyst" ? "#B48BF8" : "#D4A843";
+        valid === "parchment" ? "#f5f0e6" : valid === "amethyst" ? "#110d1c" : "#0f0c16";
     }
 
     if (persist) {
@@ -86,15 +82,17 @@
   });
 
   // =========================================================================
-  // 2. Interactive Screenshot Gallery + Fullscreen Lightbox
+  // 2. Launcher Screen Viewer + Keyboard-Accessible Lightbox
   // =========================================================================
   const galleryImg = document.getElementById("gallery-image");
   const galleryTitle = document.getElementById("gallery-title");
   const galleryDesc = document.getElementById("gallery-desc");
+  const galleryCounter = document.getElementById("gallery-counter");
   const tabButtons = Array.from(document.querySelectorAll("[data-slide]"));
   const prevBtn = document.getElementById("gallery-prev");
   const nextBtn = document.getElementById("gallery-next");
   const zoomBtn = document.getElementById("gallery-zoom");
+  const shotTriggers = Array.from(document.querySelectorAll("[data-open-slide]"));
 
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-image");
@@ -104,6 +102,7 @@
   const lightboxNext = document.getElementById("lightbox-next");
 
   let activeSlide = 0;
+  let lastTriggerEl = null;
 
   function renderSlide(index) {
     activeSlide = (index + SLIDES.length) % SLIDES.length;
@@ -115,11 +114,12 @@
     }
     if (galleryTitle) galleryTitle.textContent = item.title;
     if (galleryDesc) galleryDesc.textContent = item.desc;
+    if (galleryCounter) galleryCounter.textContent = `${activeSlide + 1} / ${SLIDES.length}`;
 
     tabButtons.forEach((btn, idx) => {
       const selected = idx === activeSlide;
-      btn.classList.toggle("active", selected);
       btn.setAttribute("aria-selected", String(selected));
+      btn.tabIndex = selected ? 0 : -1;
     });
 
     if (lightbox && !lightbox.hidden && lightboxImg && lightboxCaption) {
@@ -129,8 +129,12 @@
     }
   }
 
-  function openLightbox() {
+  function openLightbox(slideIndex, triggerEl) {
     if (!lightbox || !lightboxImg || !lightboxCaption) return;
+    if (typeof slideIndex === "number" && !Number.isNaN(slideIndex)) {
+      renderSlide(slideIndex);
+    }
+    lastTriggerEl = triggerEl || document.activeElement;
     const item = SLIDES[activeSlide];
     lightboxImg.src = item.src;
     lightboxImg.alt = `Witch Tale Launcher — ${item.title}`;
@@ -144,39 +148,88 @@
     if (!lightbox || lightbox.hidden) return;
     lightbox.hidden = true;
     document.body.style.overflow = "";
-    if (zoomBtn) zoomBtn.focus();
+    if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      lastTriggerEl.focus();
+    }
   }
 
-  tabButtons.forEach((btn) => {
+  tabButtons.forEach((btn, idx) => {
+    btn.tabIndex = idx === 0 ? 0 : -1;
     btn.addEventListener("click", () => renderSlide(Number(btn.dataset.slide) || 0));
+    btn.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        const next = (idx + 1) % tabButtons.length;
+        renderSlide(next);
+        tabButtons[next].focus();
+      } else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        const prev = (idx - 1 + tabButtons.length) % tabButtons.length;
+        renderSlide(prev);
+        tabButtons[prev].focus();
+      } else if (ev.key === "Home") {
+        ev.preventDefault();
+        renderSlide(0);
+        tabButtons[0].focus();
+      } else if (ev.key === "End") {
+        ev.preventDefault();
+        renderSlide(tabButtons.length - 1);
+        tabButtons[tabButtons.length - 1].focus();
+      }
+    });
   });
+
   if (prevBtn) prevBtn.addEventListener("click", () => renderSlide(activeSlide - 1));
   if (nextBtn) nextBtn.addEventListener("click", () => renderSlide(activeSlide + 1));
-  if (zoomBtn) zoomBtn.addEventListener("click", openLightbox);
+  if (zoomBtn) zoomBtn.addEventListener("click", () => openLightbox(activeSlide, zoomBtn));
+
+  shotTriggers.forEach((btn) => {
+    btn.addEventListener("click", () => openLightbox(Number(btn.dataset.openSlide), btn));
+  });
+
   if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
   if (lightboxPrev) lightboxPrev.addEventListener("click", () => renderSlide(activeSlide - 1));
   if (lightboxNext) lightboxNext.addEventListener("click", () => renderSlide(activeSlide + 1));
 
   if (lightbox) {
     lightbox.addEventListener("click", (ev) => {
-      if (ev.target === lightbox) closeLightbox();
+      if (ev.target === lightbox || ev.target.classList.contains("lightbox-stage")) {
+        closeLightbox();
+      }
     });
   }
 
   document.addEventListener("keydown", (ev) => {
     if (!lightbox || lightbox.hidden) return;
-    if (ev.key === "Escape") closeLightbox();
-    else if (ev.key === "ArrowLeft") renderSlide(activeSlide - 1);
-    else if (ev.key === "ArrowRight") renderSlide(activeSlide + 1);
+    if (ev.key === "Escape") {
+      closeLightbox();
+    } else if (ev.key === "ArrowLeft") {
+      renderSlide(activeSlide - 1);
+    } else if (ev.key === "ArrowRight") {
+      renderSlide(activeSlide + 1);
+    } else if (ev.key === "Tab") {
+      const focusable = [lightboxPrev, lightboxNext, lightboxClose].filter(Boolean);
+      const currentIdx = focusable.indexOf(document.activeElement);
+      if (ev.shiftKey && (currentIdx <= 0)) {
+        ev.preventDefault();
+        focusable[focusable.length - 1].focus();
+      } else if (!ev.shiftKey && currentIdx === focusable.length - 1) {
+        ev.preventDefault();
+        focusable[0].focus();
+      }
+    }
   });
 
   // =========================================================================
-  // 3. Live GitHub Releases Metadata & Safe Markdown Changelog
+  // 3. Live GitHub Releases Metadata & Safe Markdown Rendering
   // =========================================================================
-  function formatBytes(bytes) {
+  function formatBytesRu(bytes) {
     if (!Number.isFinite(bytes) || bytes <= 0) return "";
     const mb = bytes / (1024 * 1024);
-    return mb >= 1 ? `${mb.toFixed(1)} МБ` : `${Math.round(bytes / 1024)} КБ`;
+    if (mb >= 1) {
+      return `${mb.toFixed(1).replace(".", ",")}\u00a0МБ`;
+    }
+    return `${Math.round(bytes / 1024)}\u00a0КБ`;
   }
 
   function formatDateRu(isoString) {
@@ -232,7 +285,7 @@
 
       if (/^#{1,4}\s+/.test(line)) {
         currentList = null;
-        const h = document.createElement("h3");
+        const h = document.createElement("h4");
         h.textContent = line.replace(/^#{1,4}\s+/, "");
         fragment.appendChild(h);
         continue;
@@ -260,33 +313,25 @@
     }
   }
 
-  function upgradePlatformBadge(elId, asset, label) {
-    const oldEl = document.getElementById(elId);
-    if (!oldEl || !asset || !asset.browser_download_url) return;
-
-    const link = document.createElement("a");
-    link.id = elId;
-    link.className = "platform-badge ready";
-    link.href = asset.browser_download_url;
-
-    const dot = document.createElement("span");
-    dot.className = "p-dot";
-    const name = document.createElement("span");
-    name.textContent = label;
-    const tag = document.createElement("span");
-    tag.className = "p-tag";
-    tag.textContent = formatBytes(asset.size) || "Скачать";
-
-    link.append(dot, name, tag);
-    oldEl.replaceWith(link);
+  function linkPlatformSpan(spanId, asset, label) {
+    const el = document.getElementById(spanId);
+    if (!el || !asset || !asset.browser_download_url) return;
+    const a = document.createElement("a");
+    a.href = asset.browser_download_url;
+    a.textContent = label;
+    el.replaceWith(a);
   }
 
   async function loadLatestRelease() {
+    const changelogDate = document.getElementById("changelog-date");
     try {
       const res = await fetch(RELEASE_API, {
         headers: { Accept: "application/vnd.github+json" }
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (changelogDate) changelogDate.textContent = "Актуальная версия на GitHub Releases";
+        return;
+      }
 
       const release = await res.json();
       const tag = release.tag_name || "v1.6.0";
@@ -296,40 +341,55 @@
       const linuxAsset = assets.find((a) => /linux.*\.(AppImage|tar\.gz|zip)$/i.test(a.name || ""));
 
       const heroVersion = document.getElementById("hero-version");
-      const changelogVersion = document.getElementById("changelog-version");
       const releaseTag = document.getElementById("release-tag");
       const releaseTitle = document.getElementById("release-title");
       const releaseLink = document.getElementById("release-link");
-      const changelogDate = document.getElementById("changelog-date");
       const downloadMeta = document.getElementById("download-meta");
       const changelogBody = document.getElementById("changelog-body");
       const changelogAssets = document.getElementById("changelog-assets");
 
       if (heroVersion) heroVersion.textContent = tag;
-      if (changelogVersion) changelogVersion.textContent = tag;
       if (releaseTag) releaseTag.textContent = tag;
       if (releaseTitle && release.name) releaseTitle.textContent = release.name;
       if (releaseLink && release.html_url) releaseLink.href = release.html_url;
 
       const dateText = formatDateRu(release.published_at);
-      if (changelogDate && dateText) {
-        changelogDate.textContent = `Опубликовано ${dateText}`;
+      if (changelogDate) {
+        changelogDate.textContent = dateText ? `Опубликовано ${dateText}` : "Опубликовано на GitHub";
       }
 
       if (winAsset && winAsset.browser_download_url) {
         document.querySelectorAll("[data-download-win]").forEach((a) => {
           a.setAttribute("href", winAsset.browser_download_url);
         });
-        const sizeLabel = formatBytes(winAsset.size);
+        const sizeLabel = formatBytesRu(winAsset.size);
         if (downloadMeta) {
           downloadMeta.textContent = sizeLabel
-            ? `${tag} · ${sizeLabel} · Windows 10 / 11`
-            : `${tag} · Windows 10 / 11`;
+            ? `Архив ZIP · ${tag} · ${sizeLabel} · Windows 10 и 11 (64-бит)`
+            : `Архив ZIP · ${tag} · Windows 10 и 11 (64-бит)`;
         }
       }
 
-      if (macAsset) upgradePlatformBadge("platform-macos", macAsset, "macOS");
-      if (linuxAsset) upgradePlatformBadge("platform-linux", linuxAsset, "Linux x64");
+      if (macAsset) linkPlatformSpan("platform-macos", macAsset, "Скачать для macOS");
+      if (linuxAsset) linkPlatformSpan("platform-linux", linuxAsset, "Скачать для Linux x64");
+      if (macAsset && linuxAsset) {
+        const note = document.getElementById("platform-note");
+        if (note) {
+          note.replaceChildren(
+            document.createTextNode("Доступны также сборки: "),
+            Object.assign(document.createElement("a"), {
+              href: macAsset.browser_download_url,
+              textContent: "macOS"
+            }),
+            document.createTextNode(" и "),
+            Object.assign(document.createElement("a"), {
+              href: linuxAsset.browser_download_url,
+              textContent: "Linux x64"
+            }),
+            document.createTextNode(".")
+          );
+        }
+      }
 
       if (release.body && changelogBody) {
         renderSafeChangelog(changelogBody, release.body);
@@ -339,178 +399,32 @@
         const frag = document.createDocumentFragment();
         assets.forEach((asset) => {
           if (!asset.browser_download_url || !asset.name) return;
-          const chip = document.createElement("a");
-          chip.className = "asset-chip";
-          chip.href = asset.browser_download_url;
+          const row = document.createElement("a");
+          row.className = "file-row";
+          row.href = asset.browser_download_url;
 
           const nameSpan = document.createElement("span");
-          nameSpan.textContent = `⬇ ${asset.name}`;
-          chip.appendChild(nameSpan);
+          nameSpan.className = "file-name";
+          nameSpan.textContent = asset.name;
+          row.appendChild(nameSpan);
 
-          const sizeText = formatBytes(asset.size);
+          const sizeText = formatBytesRu(asset.size);
           if (sizeText) {
             const sizeSpan = document.createElement("span");
-            sizeSpan.className = "asset-size";
+            sizeSpan.className = "file-size";
             sizeSpan.textContent = sizeText;
-            chip.appendChild(sizeSpan);
+            row.appendChild(sizeSpan);
           }
-          frag.appendChild(chip);
+          frag.appendChild(row);
         });
         changelogAssets.replaceChildren(frag);
       }
     } catch (_) {
-      // Static fallback stays cleanly visible
+      if (changelogDate) {
+        changelogDate.textContent = "Актуальная версия на GitHub Releases";
+      }
     }
   }
 
   loadLatestRelease();
-
-  // =========================================================================
-  // 4. Lightweight Arcane Aurora & Stardust Canvas Background
-  // =========================================================================
-  const canvas = document.getElementById("arcane-bg");
-  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (canvas && canvas.getContext) {
-    const ctx = canvas.getContext("2d");
-    const PALETTES = {
-      obsidian: {
-        bgTop: "#0e0a17",
-        bgBottom: "#171127",
-        plumeA: "rgba(92, 54, 156, 0.24)",
-        plumeB: "rgba(212, 168, 67, 0.14)",
-        starA: [236, 202, 114],
-        starB: [215, 200, 250]
-      },
-      parchment: {
-        bgTop: "#f6f2ea",
-        bgBottom: "#ede5d6",
-        plumeA: "rgba(186, 140, 52, 0.14)",
-        plumeB: "rgba(154, 110, 20, 0.10)",
-        starA: [154, 110, 20],
-        starB: [130, 96, 48]
-      },
-      amethyst: {
-        bgTop: "#100b1e",
-        bgBottom: "#1a1134",
-        plumeA: "rgba(156, 102, 245, 0.25)",
-        plumeB: "rgba(116, 178, 255, 0.13)",
-        starA: [204, 172, 255],
-        starB: [242, 226, 255]
-      }
-    };
-
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
-    let rafId = 0;
-
-    const stars = Array.from({ length: 48 }, (_, i) => ({
-      x: ((i * 73) % 100) / 100,
-      y: ((i * 37 + 19) % 100) / 100,
-      r: 1.1 + (i % 4) * 0.65,
-      speedY: 0.004 + (i % 5) * 0.0018,
-      driftX: ((i % 7) - 3) * 0.0012,
-      phase: i * 1.37,
-      warm: i % 3 !== 0
-    }));
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function drawFrame(nowMs) {
-      const t = nowMs * 0.001;
-      const p = PALETTES[currentTheme] || PALETTES.obsidian;
-
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, p.bgTop);
-      bgGrad.addColorStop(1, p.bgBottom);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
-
-      // Soft aurora plumes
-      const cx1 = width * (0.24 + 0.06 * Math.sin(t * 0.22));
-      const cy1 = height * (0.26 + 0.05 * Math.cos(t * 0.18));
-      const r1 = Math.max(width, height) * 0.48;
-      const g1 = ctx.createRadialGradient(cx1, cy1, 0, cx1, cy1, r1);
-      g1.addColorStop(0, p.plumeA);
-      g1.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g1;
-      ctx.fillRect(0, 0, width, height);
-
-      const cx2 = width * (0.76 + 0.05 * Math.cos(t * 0.19));
-      const cy2 = height * (0.34 + 0.06 * Math.sin(t * 0.15));
-      const r2 = Math.max(width, height) * 0.42;
-      const g2 = ctx.createRadialGradient(cx2, cy2, 0, cx2, cy2, r2);
-      g2.addColorStop(0, p.plumeB);
-      g2.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, width, height);
-
-      // Floating stardust motes
-      for (const s of stars) {
-        const sx = ((s.x + t * s.driftX) % 1 + 1) % 1 * width;
-        const sy = ((s.y - t * s.speedY) % 1 + 1) % 1 * height;
-        const pulse = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.phase));
-        const rgb = s.warm ? p.starA : p.starB;
-        const glowR = s.r * 4.5;
-
-        const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
-        sg.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${pulse.toFixed(3)})`);
-        sg.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function loop(nowMs) {
-      drawFrame(nowMs);
-      if (!reducedMotion && !document.hidden) {
-        rafId = requestAnimationFrame(loop);
-      } else {
-        rafId = 0;
-      }
-    }
-
-    function start() {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (reducedMotion) {
-        drawFrame(0);
-      } else if (!document.hidden) {
-        rafId = requestAnimationFrame(loop);
-      }
-    }
-
-    resize();
-    start();
-
-    window.addEventListener("resize", () => {
-      resize();
-      if (reducedMotion) drawFrame(0);
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      } else if (!document.hidden) {
-        start();
-      }
-    });
-
-    // Re-draw immediately on theme toggle when reduced motion is enabled
-    themeButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (reducedMotion) drawFrame(0);
-      });
-    });
-  }
 })();
