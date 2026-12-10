@@ -558,6 +558,7 @@ code {
 
 .section-overview {
   padding: var(--s-24) 0 var(--s-16);
+  background-color: var(--bg-band);
 }
 
 .section-intro {
@@ -768,6 +769,7 @@ code {
 
 .section-changelog {
   padding: var(--s-16) 0 var(--s-24);
+  background-color: var(--bg-band);
 }
 
 .changelog-layout {
@@ -882,6 +884,7 @@ code {
   padding: var(--s-8) 0 var(--s-12);
   font-size: 0.86rem;
   color: var(--ink-3);
+  background-color: var(--bg-band);
 }
 
 .footer-inner {
